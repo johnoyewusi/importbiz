@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ImportBiz Manager - India to Nigeria</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+        .card-shadow { box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06); }
+        .btn-press:active { transform: scale(0.97); }
+        .slide-in { animation: slideIn 0.3s ease-out; }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .status-badge { padding: 4px 12px; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; }
+        .status-paid { background: #dcfce7; color: #166534; }
+        .status-partial { background: #fef3c7; color: #92400e; }
+        .status-unpaid { background: #fee2e2; color: #991b1b; }
+        .low-stock { background: #fee2e2 !important; border-left: 4px solid #dc2626; }
+        input, select, textarea { font-size: 16px !important; }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .invoice-print { display: none; }
+        @media print {
+            body * { visibility: hidden; }
+            .invoice-print, .invoice-print * { visibility: visible; }
+            .invoice-print { position: absolute; left: 0; top: 0; width: 100%; display: block; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-blue-900 text-white sticky top-0 z-50 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center space-x-3">
+                    <i class="fas fa-boxes text-2xl text-yellow-400"></i>
+                    <span class="text-lg font-bold tracking-tight">ImportBiz</span>
+                </div>
+                <div class="flex items-center space-x-1 overflow-x-auto hide-scrollbar">
+                    <button onclick="showView('dashboard')" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium hover:bg-blue-800 transition btn-press whitespace-nowrap" data-view="dashboard">
+                        <i class="fas fa-home mr-1"></i>Home
+                    </button>
+                    <button onclick="showView('inventory')" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium hover:bg-blue-800 transition btn-press whitespace-nowrap" data-view="inventory">
+                        <i class="fas fa-warehouse mr-1"></i>Stock
+                    </button>
+                    <button onclick="showView('sales')" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium hover:bg-blue-800 transition btn-press whitespace-nowrap" data-view="sales">
+                        <i class="fas fa-cash-register mr-1"></i>Sales
+                    </button>
+                    <button onclick="showView('debtors')" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium hover:bg-blue-800 transition btn-press whitespace-nowrap" data-view="debtors">
+                        <i class="fas fa-hand-holding-usd mr-1"></i>Debtors
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 py-4 pb-24">
+
+        <!-- DASHBOARD VIEW -->
+        <div id="dashboard-view" class="view-section slide-in">
+            <!-- Summary Cards -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+                <div class="bg-white rounded-xl p-4 card-shadow border-l-4 border-green-500">
+                    <p class="text-gray-500 text-xs font-semibold uppercase">Sales Today</p>
+                    <p class="text-2xl font-bold text-green-600 mt-1">₦<span id="dash-today">0</span></p>
+                </div>
+                <div class="bg-white rounded-xl p-4 card-shadow border-l-4 border-blue-500">
+                    <p class="text-gray-500 text-xs font-semibold uppercase">This Month</p>
+                    <p class="text-2xl font-bold text-blue-600 mt-1">₦<span id="dash-month">0</span></p>
+                </div>
+                <div class="bg-white rounded-xl p-4 card-shadow border-l-4 border-purple-500">
+                    <p class="text-gray-500 text-xs font-semibold uppercase">Stock Value</p>
+                    <p class="text-2xl font-bold text-purple-600 mt-1">₦<span id="dash-stock">0</span></p>
+                </div>
+                <div class="bg-white rounded-xl p-4 card-shadow border-l-4 border-red-500">
+                    <p class="text-gray-500 text-xs font-semibold uppercase">Money Owed</p>
+                    <p class="text-2xl font-bold text-red-600 mt-1">₦<span id="dash-owed">0</span></p>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="grid grid-cols-3 gap-3 mb-6">
+                <button onclick="showView('sales'); openSaleForm()" class="bg-green-600 text-white rounded-xl p-4 card-shadow btn-press hover:bg-green-700 transition">
+                    <i class="fas fa-plus-circle text-2xl mb-2 block"></i>
+                    <span class="text-sm font-bold">Record Sale</span>
+                </button>
+                <button onclick="showView('inventory'); openProductForm()" class="bg-blue-600 text-white rounded-xl p-4 card-shadow btn-press hover:bg-blue-700 transition">
+                    <i class="fas fa-truck-loading text-2xl mb-2 block"></i>
+                    <span class="text-sm font-bold">New Shipment</span>
+                </button>
+                <button onclick="showView('debtors')" class="bg-red-600 text-white rounded-xl p-4 card-shadow btn-press hover:bg-red-700 transition">
+                    <i class="fas fa-money-bill-wave text-2xl mb-2 block"></i>
+                    <span class="text-sm font-bold">Add Payment</span>
+                </button>
+            </div>
+
+            <!-- Low Stock Alert Banner -->
+            <div id="low-stock-banner" class="hidden bg-red-50 border border-red-200 rounded-xl p-4 mb-6">
+                <div class="flex items-center">
+                    <i class="fas fa-exclamation-triangle text-red-500 text-xl mr-3"></i>
+                    <div>
+                        <p class="font-bold text-red-700">Low Stock Alert!</p>
+                        <p class="text-red-600 text-sm"><span id="low-stock-count">0</span> items running low</p>
+                    </div>
+                    <button onclick="showView('inventory')" class="ml-auto bg-red-600 text-white px-4 py-2 rounded-lg text-sm font-bold btn-press">View</button>
+                </div>
+            </div>
+
+            <div class="grid lg:grid-cols-2 gap-4">
+                <!-- Recent Sales -->
+                <div class="bg-white rounded-xl card-shadow overflow-hidden">
+                    <div class="p-4 border-b border-gray-100 flex justify-between items-center">
+                        <h3 class="font-bold text-gray-800"><i class="fas fa-receipt text-blue-500 mr-2"></i>Recent Sales</h3>
+                        <button onclick="showView('sales')" class="text-blue-600 text-sm font-semibold">View All</button>
+                    </div>
+                    <div id="recent-sales-list" class="divide-y divide-gray-100"></div>
+                </div>
+
+                <!-- Top Debtors -->
+                <div class="bg-white rounded-xl card-shadow overflow-hidden">
+                    <div class="p-4 border-b border-gray-100 flex justify-between items-center">
+                        <h3 class="font-bold text-gray-800"><i class="fas fa-user-clock text-red-500 mr-2"></i>Top Debtors</h3>
+                        <button onclick="showView('debtors')" class="text-red-600 text-sm font-semibold">View All</button>
+                    </div>
+                    <div id="top-debtors-list" class="divide-y divide-gray-100"></div>
+                </div>
+            </div>
+
+            <!-- Backup Button -->
+            <div class="mt-6 text-center">
+                <button onclick="downloadBackup()" class="bg-gray-700 text-white px-6 py-3 rounded-xl font-bold btn-press hover:bg-gray-800 transition inline-flex items-center">
+                    <i class="fas fa-download mr-2"></i>Download Backup (CSV)
+                </button>
+                <p class="text-gray-400 text-xs mt-2">Save your data to your phone/computer</p>
+            </div>
+        </div>
+
+        <!-- INVENTORY VIEW -->
+        <div id="inventory-view" class="view-section hidden slide-in">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold text-gray-800"><i class="fas fa-warehouse text-blue-600 mr-2"></i>Goods in Shop</h2>
+                <button onclick="openProductForm()" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold btn-press hover:bg-blue-700">
+                    <i class="fas fa-plus mr-1"></i>Add
+                </button>
+            </div>
+
+            <!-- Currency Converter Widget -->
+            <div class="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-4 mb-4 border border-blue-200">
+                <h3 class="font-bold text-blue-800 mb-3"><i class="fas fa-calculator mr-2"></i>Currency Converter</h3>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <div>
+                        <label class="text-xs font-semibold text-gray-600">Amount</label>
+                        <input type="number" id="conv-amount" class="w-full border border-gray-300 rounded-lg px-3 py-2 mt-1" placeholder="0">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-gray-600">From</label>
+                        <select id="conv-from" class="w-full border border-gray-300 rounded-lg px-3 py-2 mt-1">
+                            <option value="INR">Indian Rupee (₹)</option>
+                            <option value="USD">US Dollar ($)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-gray-600">Rate to NGN</label>
+                        <input type="number" id="conv-rate" class="w-full border border-gray-300 rounded-lg px-3 py-2 mt-1" placeholder="e.g. 1850">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-gray-600">Result (₦)</label>
+                        <div id="conv-result" class="w-full bg-green-100 border border-green-300 rounded-lg px-3 py-2 mt-1 font-bold text-green-700">₦0</div>
+                    </div>
+                </div>
+                <button onclick="convertCurrency()" class="mt-3 bg-blue-600 text-white px-4 py-2 rounded-lg font-bold btn-press w-full md:w-auto">Calculate</button>
+            </div>
+
+            <!-- Search -->
+            <div class="mb-4">
+                <input type="text" id="product-search" onkeyup="filterProducts()" placeholder="Search parts..." class="w-full border border-gray-300 rounded-xl px-4 py-3">
+            </div>
+
+            <div id="products-list" class="space-y-3"></div>
+        </div>
+
+        <!-- SALES VIEW -->
+        <div id="sales-view" class="view-section hidden slide-in">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold text-gray-800"><i class="fas fa-cash-register text-green-600 mr-2"></i>Sales Records</h2>
+                <button onclick="openSaleForm()" class="bg-green-600 text-white px-4 py-2 rounded-lg font-bold btn-press hover:bg-green-700">
+                    <i class="fas fa-plus mr-1"></i>New Sale
+                </button>
+            </div>
+            <div id="sales-list" class="space-y-3"></div>
+        </div>
+
+        <!-- DEBTORS VIEW -->
+        <div id="debtors-view" class="view-section hidden slide-in">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold text-gray-800"><i class="fas fa-hand-holding-usd text-red-600 mr-2"></i>Money Owed to You</h2>
+            </div>
+            <div id="debtors-list" class="space-y-3"></div>
+        </div>
+    </main>
+
+    <!-- MODALS -->
+
+    <!-- Add Product Modal -->
+    <div id="product-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-end md:items-center justify-center p-0 md:p-4">
+        <div class="bg-white rounded-t-2xl md:rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto slide-in">
+            <div class="sticky top-0 bg-white border-b border-gray-100 p-4 flex justify-between items-center">
+                <h3 class="text-xl font-bold text-gray-800">Add New Shipment</h3>
+                <button onclick="closeModal('product-modal')" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+            </div>
+            <form id="product-form" class="p-4 space-y-4">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Part Number (SKU)</label>
+                        <input type="text" name="sku" required class="w-full border border-gray-300 rounded-lg px-3 py-2" placeholder="e.g. ENG-001">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Part Name</label>
+                        <input type="text" name="name" required class="w-full border border-gray-300 rounded-lg px-3 py-2" placeholder="e.g. Engine Filter">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Country of Origin</label>
+                    <select name="origin" class="w-full border border-gray-300 rounded-lg px-3 py-2">
+                        <option value="India" selected>India</option>
+                        <option value="China">China</option>
+                        <option value="USA">USA</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div class="bg-blue-50 rounded-lg p-3 border border-blue-200">
+                    <p class="text-sm font-bold text-blue-800 mb-2"><i class="fas fa-calculator mr-1"></i>Cost Price Calculator</p>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-xs text-gray-600">Cost in INR (₹)</label>
+                            <input type="number" name="cost_price_inr" step="0.01" class="w-full border border-gray-300 rounded-lg px-3 py-2 mt-1" placeholder="0" onchange="calcProductCost()">
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-600">Cost in USD ($)</label>
+                            <input type="number" name="cost_price_usd" step="0.01" class="w-full border border-gray-300 rounded-lg px-3 py-2 mt-1" placeholder="0" onchange="calcProductCost()">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3 mt-2">
+                        <div>
+                            <label class="text-xs text-gray-600">Exchange Rate (to ₦)</label>
+                            <input type="number" name="exchange_rate" step="0.01" class="w-full border border-gray-300 rounded-lg px-3 py-2 mt-1" placeholder="e.g. 1850" onchange="calcProductCost()">
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-600">Cost in NGN (₦)</label>
+                            <input type="number" name="cost_price_ngn" step="0.01" class="w-full border border-gray-300 rounded-lg px-3 py-2 mt-1 bg-green-50 font-bold text-green-700" placeholder="Auto-calculated" readonly>
+                        </div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Selling Price (₦)</label>
+                        <input type="number" name="selling_price_ngn" required step="0.01" class="w-full border border-gray-300 rounded-lg px-3 py-2" placeholder="0">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Quantity Received</label>
+                        <input type="number" name="quantity" required class="w-full border border-gray-300 rounded-lg px-3 py-2" placeholder="0">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Low Stock Alert Level</label>
+                        <input type="number" name="min_stock" value="5" class="w-full border border-gray-300 rounded-lg px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Date Received</label>
+                        <input type="date" name="date_received" class="w-full border border-gray-300 rounded-lg px-3 py-2">
+                    </div>
+                </div>
+                <button type="submit" class="w-full bg-blue-600 text-white py-3 rounded-xl font-bold text-lg btn-press hover:bg-blue-700">Save to Stock</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Sale Modal -->
+    <div id="sale-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-end md:items-center justify-center p-0 md:p-4">
+        <div class="bg-white rounded-t-2xl md:rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto slide-in">
+            <div class="sticky top-0 bg-white border-b border-gray-100 p-4 flex justify-between items-center">
+                <h3 class="text-xl font-bold text-gray-800">Record New Sale</h3>
+                <button onclick="closeModal('sale-modal')" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+            </div>
+            <form id="sale-form" class="p-4 space-y-4">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Customer Name</label>
+                        <input type="text" name="customer_name" required class="w-full border border-gray-300 rounded-lg px-3 py-2" placeholder="e.g. Alabi Electronics">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Phone Number</label>
+                        <input type="tel" name="customer_phone" class="w-full border border-gray-300 rounded-lg px-3 py-2" placeholder="e.g. 0803...">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Sale Date</label>
+                    <input type="date" name="sale_date" class="w-full border border-gray-300 rounded-lg px-3 py-2">
+                </div>
+
+                <div class="bg-gray-50 rounded-lg p-3 border border-gray-200">
+                    <p class="font-bold text-gray-700 mb-2"><i class="fas fa-shopping-cart mr-1"></i>Items Sold</p>
+                    <div id="sale-items-container" class="space-y-2"></div>
+                    <button type="button" onclick="addSaleItem()" class="mt-2 w-full border-2 border-dashed border-blue-300 text-blue-600 py-2 rounded-lg font-semibold btn-press hover:bg-blue-50">
+                        <i class="fas fa-plus mr-1"></i>Add Item
+                    </button>
+                </div>
+
+                <div class="bg-green-50 rounded-lg p-3 border border-green-200">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="font-bold text-green-800">Total Amount:</span>
+                        <span class="text-2xl font-bold text-green-700">₦<span id="sale-total">0</span></span>
+                    </div>
+                    <input type="hidden" name="total_amount" id="sale-total-input">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-xs font-semibold text-gray-600">Amount Paid Now (₦)</label>
+                            <input type="number" name="amount_paid" id="sale-amount-paid" step="0.01" class="w-full border border-gray-300 rounded-lg px-3 py-2 mt-1" placeholder="0" onchange="updatePaymentStatus()">
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold text-gray-600">Payment Status</label>
+                            <select name="payment_status" id="sale-payment-status" class="w-full border border-gray-300 rounded-lg px-3 py-2 mt-1">
+                                <option value="Unpaid">Not Paid</option>
+                                <option value="Partially Paid">Partially Paid</option>
+                                <option value="Fully Paid">Fully Paid</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <button type="submit" class="w-full bg-green-600 text-white py-3 rounded-xl font-bold text-lg btn-press hover:bg-green-700">Record Sale</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Payment Modal -->
+    <div id="payment-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-end md:items-center justify-center p-0 md:p-4">
+        <div class="bg-white rounded-t-2xl md:rounded-2xl w-full max-w-md slide-in">
+            <div class="p-4 border-b border-gray-100 flex justify-between items-center">
+                <h3 class="text-xl font-bold text-gray-800">Add Payment</h3>
+                <button onclick="closeModal('payment-modal')" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+            </div>
+            <form id="payment-form" class="p-4 space-y-4">
+                <input type="hidden" name="sale_id" id="payment-sale-id">
+                <input type="hidden" name="customer_name" id="payment-customer-name">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Amount Paid (₦)</label>
+                    <input type="number" name="amount_paid" required step="0.01" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-lg font-bold" placeholder="0">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Payment Method</label>
+                    <select name="payment_method" class="w-full border border-gray-300 rounded-lg px-3 py-2">
+                        <option value="Cash">Cash</option>
+                        <option value="Bank Transfer">Bank Transfer</option>
+                        <option value="POS">POS</option>
+                        <option value="Mobile Money">Mobile Money</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Date</label>
+                    <input type="date" name="payment_date" class="w-full border border-gray-300 rounded-lg px-3 py-2">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Notes (Optional)</label>
+                    <textarea name="notes" rows="2" class="w-full border border-gray-300 rounded-lg px-3 py-2" placeholder="Any extra info..."></textarea>
+                </div>
+                <button type="submit" class="w-full bg-red-600 text-white py-3 rounded-xl font-bold text-lg btn-press hover:bg-red-700">Save Payment</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Invoice Modal -->
+    <div id="invoice-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto slide-in">
+            <div class="p-4 border-b border-gray-100 flex justify-between items-center">
+                <h3 class="text-xl font-bold text-gray-800">Invoice</h3>
+                <div class="flex space-x-2">
+                    <button onclick="printInvoice()" class="bg-blue-600 text-white px-3 py-1 rounded-lg text-sm font-bold btn-press"><i class="fas fa-print mr-1"></i>Print</button>
+                    <button onclick="closeModal('invoice-modal')" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+                </div>
+            </div>
+            <div id="invoice-content" class="p-4"></div>
+        </div>
+    </div>
+
+    <!-- Debtor Detail Modal -->
+    <div id="debtor-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-end md:items-center justify-center p-0 md:p-4">
+        <div class="bg-white rounded-t-2xl md:rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto slide-in">
+            <div class="sticky top-0 bg-white border-b border-gray-100 p-4 flex justify-between items-center">
+                <h3 class="text-xl font-bold text-gray-800" id="debtor-modal-title">Customer Details</h3>
+                <button onclick="closeModal('debtor-modal')" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+            </div>
+            <div id="debtor-detail-content" class="p-4"></div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white px-6 py-3 rounded-xl shadow-lg z-50 hidden transition-opacity duration-300">
+        <span id="toast-message"></span>
+    </div>
+
+    <script>
+        // ==================== STATE ====================
+        let products = [];
+        let sales = [];
+        let debtors = [];
+        let currentView = 'dashboard';
+        let saleItems = [];
+
+        // ==================== NAVIGATION ====================
+        function showView(view) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+            document.getElementById(view + '-view').classList.remove('hidden');
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-blue-800');
+                if(btn.dataset.view === view) btn.classList.add('bg-blue-800');
+            });
+            currentView = view;
+            if(view === 'dashboard') loadDashboard();
+            if(view === 'inventory') loadProducts();
+            if(view === 'sales') loadSales();
+            if(view === 'debtors') loadDebtors();
+            window.scrollTo(0, 0);
+        }
+
+        // ==================== API HELPERS ====================
+        async function api(url, method = 'GET', data = null) {
+            const opts = { method, headers: { 'Content-Type': 'application/json' } };
+            if(data) opts.body = JSON.stringify(data);
+            const res = await fetch(url, opts);
+            return res.json();
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            t.classList.remove('hidden');
+            setTimeout(() => t.classList.add('hidden'), 3000);
+        }
+
+        function formatMoney(n) {
+            return Number(n || 0).toLocaleString('en-NG', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        // ==================== DASHBOARD ====================
+        async function loadDashboard() {
+            const data = await api('/api/dashboard');
+            document.getElementById('dash-today').textContent = formatMoney(data.today_sales);
+            document.getElementById('dash-month').textContent = formatMoney(data.month_sales);
+            document.getElementById('dash-stock').textContent = formatMoney(data.stock_value);
+            document.getElementById('dash-owed').textContent = formatMoney(data.money_owed);
+
+            if(data.low_stock_count > 0) {
+                document.getElementById('low-stock-banner').classList.remove('hidden');
+                document.getElementById('low-stock-count').textContent = data.low_stock_count;
+            } else {
+                document.getElementById('low-stock-banner').classList.add('hidden');
+            }
+
+            // Recent sales
+            const salesList = document.getElementById('recent-sales-list');
+            salesList.innerHTML = data.recent_sales.length ? data.recent_sales.map(s => `
+                <div class="p-3 flex justify-between items-center hover:bg-gray-50">
+                    <div>
+                        <p class="font-semibold text-gray-800">${s.customer_name}</p>
+                        <p class="text-xs text-gray-500">${s.invoice_number} · ${new Date(s.sale_date).toLocaleDateString()}</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="font-bold text-gray-800">₦${formatMoney(s.total_amount)}</p>
+                        <span class="status-badge ${s.payment_status === 'Fully Paid' ? 'status-paid' : s.payment_status === 'Partially Paid' ? 'status-partial' : 'status-unpaid'}">${s.payment_status}</span>
+                    </div>
+                </div>
+            `).join('') : '<p class="p-4 text-gray-400 text-center">No sales yet</p>';
+
+            // Top debtors
+            const debtorsList = document.getElementById('top-debtors-list');
+            debtorsList.innerHTML = data.top_debtors.length ? data.top_debtors.map(d => `
+                <div class="p-3 flex justify-between items-center hover:bg-gray-50 cursor-pointer" onclick="showDebtorDetail('${d.customer_name}')">
+                    <div>
+                        <p class="font-semibold text-gray-800">${d.customer_name}</p>
+                        <p class="text-xs text-gray-500">${d.invoice_count} invoice(s)</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="font-bold text-red-600">₦${formatMoney(d.amount_owed)}</p>
+                        <button class="text-xs bg-red-100 text-red-700 px-2 py-1 rounded font-semibold">View</button>
+                    </div>
+                </div>
+            `).join('') : '<p class="p-4 text-gray-400 text-center">No outstanding debts</p>';
+        }
+
+        // ==================== PRODUCTS / INVENTORY ====================
+        async function loadProducts() {
+            products = await api('/api/products');
+            renderProducts();
+        }
+
+        function renderProducts() {
+            const search = document.getElementById('product-search').value.toLowerCase();
+            const filtered = products.filter(p => p.name.toLowerCase().includes(search) || p.sku.toLowerCase().includes(search));
+            const list = document.getElementById('products-list');
+            list.innerHTML = filtered.length ? filtered.map(p => `
+                <div class="bg-white rounded-xl p-4 card-shadow ${p.quantity < p.min_stock ? 'low-stock' : ''}">
+                    <div class="flex justify-between items-start">
+                        <div class="flex-1">
+                            <div class="flex items-center gap-2">
+                                <span class="bg-blue-100 text-blue-700 text-xs font-bold px-2 py-1 rounded">${p.sku}</span>
+                                ${p.quantity < p.min_stock ? '<span class="bg-red-100 text-red-700 text-xs font-bold px-2 py-1 rounded"><i class="fas fa-exclamation mr-1"></i>LOW STOCK</span>' : ''}
+                            </div>
+                            <h4 class="font-bold text-gray-800 mt-1 text-lg">${p.name}</h4>
+                            <p class="text-sm text-gray-500">From ${p.origin} · Received ${new Date(p.date_received).toLocaleDateString()}</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-2xl font-bold text-gray-800">${p.quantity}</p>
+                            <p class="text-xs text-gray-500">in stock</p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 mt-3 pt-3 border-t border-gray-100">
+                        <div>
+                            <p class="text-xs text-gray-500">Cost Price</p>
+                            <p class="font-semibold text-gray-700">₦${formatMoney(p.cost_price_ngn)}</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-500">Selling Price</p>
+                            <p class="font-semibold text-green-600">₦${formatMoney(p.selling_price_ngn)}</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-500">Profit</p>
+                            <p class="font-semibold text-blue-600">₦${formatMoney((p.selling_price_ngn || 0) - (p.cost_price_ngn || 0))}</p>
+                        </div>
+                    </div>
+                </div>
+            `).join('') : '<p class="text-gray-400 text-center py-8">No products found</p>';
+        }
+
+        function filterProducts() { renderProducts(); }
+
+        function openProductForm() {
+            document.getElementById('product-form').reset();
+            document.getElementById('product-modal').classList.remove('hidden');
+        }
+
+        function calcProductCost() {
+            const form = document.getElementById('product-form');
+            const inr = parseFloat(form.cost_price_inr.value) || 0;
+            const usd = parseFloat(form.cost_price_usd.value) || 0;
+            const rate = parseFloat(form.exchange_rate.value) || 1;
+            const ngn = (inr + usd) * rate;
+            form.cost_price_ngn.value = ngn > 0 ? ngn.toFixed(2) : '';
+        }
+
+        document.getElementById('product-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const data = Object.fromEntries(fd);
+            data.cost_price_inr = parseFloat(data.cost_price_inr) || null;
+            data.cost_price_usd = parseFloat(data.cost_price_usd) || null;
+            data.exchange_rate = parseFloat(data.exchange_rate) || 1;
+            data.cost_price_ngn = parseFloat(data.cost_price_ngn) || null;
+            data.selling_price_ngn = parseFloat(data.selling_price_ngn);
+            data.quantity = parseInt(data.quantity);
+            data.min_stock = parseInt(data.min_stock) || 5;
+            await api('/api/products', 'POST', data);
+            closeModal('product-modal');
+            showToast('Product added to stock!');
+            loadProducts();
+            if(currentView === 'dashboard') loadDashboard();
+        });
+
+        // ==================== CURRENCY CONVERTER ====================
+        function convertCurrency() {
+            const amount = parseFloat(document.getElementById('conv-amount').value) || 0;
+            const rate = parseFloat(document.getElementById('conv-rate').value) || 0;
+            const result = amount * rate;
+            document.getElementById('conv-result').textContent = '₦' + formatMoney(result);
+        }
+
+        // ==================== SALES ====================
+        async function loadSales() {
+            sales = await api('/api/sales');
+            renderSales();
+        }
+
+        function renderSales() {
+            const list = document.getElementById('sales-list');
+            list.innerHTML = sales.length ? sales.map(s => `
+                <div class="bg-white rounded-xl p-4 card-shadow">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="bg-gray-100 text-gray-700 text-xs font-bold px-2 py-1 rounded">${s.invoice_number}</span>
+                                <span class="status-badge ${s.payment_status === 'Fully Paid' ? 'status-paid' : s.payment_status === 'Partially Paid' ? 'status-partial' : 'status-unpaid'}">${s.payment_status}</span>
+                            </div>
+                            <h4 class="font-bold text-gray-800 mt-1">${s.customer_name}</h4>
+                            <p class="text-sm text-gray-500">${new Date(s.sale_date).toLocaleDateString()}</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-xl font-bold text-gray-800">₦${formatMoney(s.total_amount)}</p>
+                            ${s.balance > 0 ? `<p class="text-sm text-red-600 font-semibold">Balance: ₦${formatMoney(s.balance)}</p>` : ''}
+                        </div>
+                    </div>
+                    <div class="flex gap-2 mt-3 pt-3 border-t border-gray-100">
+                        <button onclick="viewInvoice(${s.id})" class="flex-1 bg-blue-50 text-blue-700 py-2 rounded-lg font-semibold text-sm btn-press"><i class="fas fa-file-invoice mr-1"></i>Invoice</button>
+                        ${s.balance > 0 ? `<button onclick="openPaymentForm(${s.id}, '${s.customer_name}')" class="flex-1 bg-red-50 text-red-700 py-2 rounded-lg font-semibold text-sm btn-press"><i class="fas fa-money-bill mr-1"></i>Add Payment</button>` : ''}
+                    </div>
+                </div>
+            `).join('') : '<p class="text-gray-400 text-center py-8">No sales recorded yet</p>';
+        }
+
+        function openSaleForm() {
+            document.getElementById('sale-form').reset();
+            saleItems = [];
+            document.getElementById('sale-items-container').innerHTML = '';
+            document.getElementById('sale-total').textContent = '0';
+            document.getElementById('sale-total-input').value = '';
+            addSaleItem();
+            document.getElementById('sale-modal').classList.remove('hidden');
+        }
+
+        async function addSaleItem() {
+            if(products.length === 0) products = await api('/api/products');
+            const idx = saleItems.length;
+            saleItems.push({ product_id: '', quantity: 1, unit_price: 0, total_price: 0 });
+            const div = document.createElement('div');
+            div.className = 'bg-white rounded-lg p-3 border border-gray-200';
+            div.innerHTML = `
+                <div class="grid grid-cols-12 gap-2 items-end">
+                    <div class="col-span-6">
+                        <label class="text-xs font-semibold text-gray-600">Part</label>
+                        <select class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm" onchange="updateSaleItem(${idx}, 'product', this.value)">
+                            <option value="">Select part...</option>
+                            ${products.map(p => `<option value="${p.id}" data-price="${p.selling_price_ngn}">${p.name} (₦${formatMoney(p.selling_price_ngn)})</option>`).join('')}
+                        </select>
+                    </div>
+                    <div class="col-span-3">
+                        <label class="text-xs font-semibold text-gray-600">Qty</label>
+                        <input type="number" min="1" value="1" class="w-full border border-gray-300 rounded-lg px-2 py-2 text-sm" onchange="updateSaleItem(${idx}, 'qty', this.value)">
+                    </div>
+                    <div class="col-span-2">
+                        <label class="text-xs font-semibold text-gray-600">Total</label>
+                        <p class="font-bold text-gray-800 text-sm">₦<span class="item-total" id="item-total-${idx}">0</span></p>
+                    </div>
+                    <div class="col-span-1">
+                        <button type="button" onclick="removeSaleItem(this, ${idx})" class="text-red-400 hover:text-red-600"><i class="fas fa-trash"></i></button>
+                    </div>
+                </div>
+            `;
+            document.getElementById('sale-items-container').appendChild(div);
+        }
+
+        function updateSaleItem(idx, field, value) {
+            if(field === 'product') {
+                const select = document.querySelectorAll('#sale-items-container select')[idx];
+                const opt = select.options[select.selectedIndex];
+                saleItems[idx].product_id = parseInt(value);
+                saleItems[idx].unit_price = parseFloat(opt.dataset.price) || 0;
+            }
+            if(field === 'qty') {
+                saleItems[idx].quantity = parseInt(value) || 1;
+            }
+            saleItems[idx].total_price = saleItems[idx].unit_price * saleItems[idx].quantity;
+            document.getElementById('item-total-' + idx).textContent = formatMoney(saleItems[idx].total_price);
+            recalcSaleTotal();
+        }
+
+        function removeSaleItem(btn, idx) {
+            btn.closest('div.bg-white').remove();
+            saleItems.splice(idx, 1);
+            recalcSaleTotal();
+        }
+
+        function recalcSaleTotal() {
+            const total = saleItems.reduce((sum, item) => sum + (item.total_price || 0), 0);
+            document.getElementById('sale-total').textContent = formatMoney(total);
+            document.getElementById('sale-total-input').value = total;
+        }
+
+        function updatePaymentStatus() {
+            const total = parseFloat(document.getElementById('sale-total-input').value) || 0;
+            const paid = parseFloat(document.getElementById('sale-amount-paid').value) || 0;
+            const select = document.getElementById('sale-payment-status');
+            if(paid >= total && total > 0) select.value = 'Fully Paid';
+            else if(paid > 0) select.value = 'Partially Paid';
+            else select.value = 'Unpaid';
+        }
+
+        document.getElementById('sale-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const data = Object.fromEntries(fd);
+            data.total_amount = parseFloat(data.total_amount);
+            data.amount_paid = parseFloat(data.amount_paid) || 0;
+            data.items = saleItems.filter(i => i.product_id);
+            if(data.items.length === 0) { showToast('Please add at least one item'); return; }
+            const res = await api('/api/sales', 'POST', data);
+            closeModal('sale-modal');
+            showToast('Sale recorded! Invoice: ' + res.invoice);
+            loadSales();
+            if(currentView === 'dashboard') loadDashboard();
+        });
+
+        // ==================== INVOICE ====================
+        async function viewInvoice(saleId) {
+            const data = await api('/api/sales/' + saleId);
+            const s = data.sale;
+            const content = document.getElementById('invoice-content');
+            content.innerHTML = `
+                <div class="invoice-print bg-white p-6">
+                    <div class="text-center border-b-2 border-gray-800 pb-4 mb-4">
+                        <h2 class="text-2xl font-bold text-gray-800">INVOICE</h2>
+                        <p class="text-gray-600 mt-1">${s.invoice_number}</p>
+                        <p class="text-gray-500 text-sm">${new Date(s.sale_date).toLocaleDateString('en-NG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
+                    </div>
+                    <div class="mb-4">
+                        <p class="font-bold text-gray-800">Bill To:</p>
+                        <p class="text-gray-700">${s.customer_name}</p>
+                        ${s.customer_phone ? `<p class="text-gray-600">${s.customer_phone}</p>` : ''}
+                    </div>
+                    <table class="w-full mb-4">
+                        <thead>
+                            <tr class="border-b-2 border-gray-800">
+                                <th class="text-left py-2">Item</th>
+                                <th class="text-center py-2">Qty</th>
+                                <th class="text-right py-2">Price</th>
+                                <th class="text-right py-2">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${data.items.map(item => `
+                                <tr class="border-b border-gray-200">
+                                    <td class="py-2">${item.product_name}</td>
+                                    <td class="text-center py-2">${item.quantity}</td>
+                                    <td class="text-right py-2">₦${formatMoney(item.unit_price)}</td>
+                                    <td class="text-right py-2 font-semibold">₦${formatMoney(item.total_price)}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                    <div class="border-t-2 border-gray-800 pt-4">
+                        <div class="flex justify-between text-lg font-bold">
+                            <span>Total Amount:</span>
+                            <span>₦${formatMoney(s.total_amount)}</span>
+                        </div>
+                        <div class="flex justify-between text-gray-600 mt-1">
+                            <span>Amount Paid:</span>
+                            <span>₦${formatMoney(s.amount_paid || 0)}</span>
+                        </div>
+                        ${(s.total_amount - (s.amount_paid || 0)) > 0 ? `
+                        <div class="flex justify-between text-red-600 font-bold mt-1">
+                            <span>Balance Due:</span>
+                            <span>₦${formatMoney(s.total_amount - (s.amount_paid || 0))}</span>
+                        </div>
+                        ` : '<div class="text-green-600 font-bold text-center mt-2">✓ FULLY PAID</div>'}
+                    </div>
+                    <div class="mt-8 text-center text-gray-500 text-sm">
+                        <p>Thank you for your business!</p>
+                        <p class="mt-1">For questions, please contact us.</p>
+                    </div>
+                </div>
+            `;
+            document.getElementById('invoice-modal').classList.remove('hidden');
+        }
+
+        function printInvoice() { window.print(); }
+
+        // ==================== PAYMENTS ====================
+        function openPaymentForm(saleId, customerName) {
+            document.getElementById('payment-form').reset();
+            document.getElementById('payment-sale-id').value = saleId;
+            document.getElementById('payment-customer-name').value = customerName;
+            document.getElementById('payment-modal').classList.remove('hidden');
+        }
+
+        document.getElementById('payment-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const data = Object.fromEntries(fd);
+            data.amount_paid = parseFloat(data.amount_paid);
+            await api('/api/payments', 'POST', data);
+            closeModal('payment-modal');
+            showToast('Payment recorded!');
+            loadSales();
+            loadDebtors();
+            if(currentView === 'dashboard') loadDashboard();
+        });
+
+        // ==================== DEBTORS ====================
+        async function loadDebtors() {
+            debtors = await api('/api/debtors');
+            renderDebtors();
+        }
+
+        function renderDebtors() {
+            const list = document.getElementById('debtors-list');
+            list.innerHTML = debtors.length ? debtors.map(d => `
+                <div class="bg-white rounded-xl p-4 card-shadow border-l-4 border-red-500">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h4 class="font-bold text-gray-800 text-lg">${d.customer_name}</h4>
+                            ${d.customer_phone ? `<p class="text-sm text-gray-500"><i class="fas fa-phone mr-1"></i>${d.customer_phone}</p>` : ''}
+                            <p class="text-sm text-gray-500">${d.total_invoices} invoice(s) · Total sales: ₦${formatMoney(d.total_sales)}</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-2xl font-bold text-red-600">₦${formatMoney(d.amount_owed)}</p>
+                            <p class="text-xs text-red-500 font-semibold">OWED</p>
+                        </div>
+                    </div>
+                    <div class="flex gap-2 mt-3 pt-3 border-t border-gray-100">
+                        <button onclick="showDebtorDetail('${d.customer_name}')" class="flex-1 bg-blue-50 text-blue-700 py-2 rounded-lg font-semibold text-sm btn-press">View Details</button>
+                        <button onclick="sendWhatsAppReminder('${d.customer_name}', ${d.amount_owed})" class="flex-1 bg-green-50 text-green-700 py-2 rounded-lg font-semibold text-sm btn-press"><i class="fab fa-whatsapp mr-1"></i>Remind</button>
+                    </div>
+                </div>
+            `).join('') : '<div class="text-center py-12"><i class="fas fa-check-circle text-green-400 text-5xl mb-3"></i><p class="text-gray-500 font-semibold">All customers have paid!</p></div>';
+        }
+
+        async function showDebtorDetail(name) {
+            const data = await api('/api/debtors/' + encodeURIComponent(name));
+            document.getElementById('debtor-modal-title').textContent = name + ' - Account';
+            const content = document.getElementById('debtor-detail-content');
+            const totalOwed = data.invoices.reduce((s, i) => s + (i.balance || 0), 0);
+
+            content.innerHTML = `
+                <div class="bg-red-50 rounded-xl p-4 mb-4 border border-red-200">
+                    <p class="text-sm text-red-600 font-semibold">Total Amount Owed</p>
+                    <p class="text-3xl font-bold text-red-700">₦${formatMoney(totalOwed)}</p>
+                </div>
+
+                <h4 class="font-bold text-gray-800 mb-2"><i class="fas fa-file-invoice text-blue-500 mr-1"></i>Unpaid Invoices</h4>
+                <div class="space-y-2 mb-4">
+                    ${data.invoices.length ? data.invoices.map(inv => `
+                        <div class="bg-gray-50 rounded-lg p-3 flex justify-between items-center">
+                            <div>
+                                <p class="font-semibold text-gray-800">${inv.invoice_number}</p>
+                                <p class="text-xs text-gray-500">${new Date(inv.sale_date).toLocaleDateString()}</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="font-bold text-gray-800">₦${formatMoney(inv.total_amount)}</p>
+                                <p class="text-xs text-red-600 font-semibold">Balance: ₦${formatMoney(inv.balance)}</p>
+                                <button onclick="openPaymentForm(${inv.id}, '${name}'); closeModal('debtor-modal');" class="mt-1 bg-red-100 text-red-700 px-2 py-1 rounded text-xs font-bold btn-press">Add Payment</button>
+                            </div>
+                        </div>
+                    `).join('') : '<p class="text-gray-400 text-center py-4">No unpaid invoices</p>'}
+                </div>
+
+                <h4 class="font-bold text-gray-800 mb-2"><i class="fas fa-history text-green-500 mr-1"></i>Payment History</h4>
+                <div class="space-y-2">
+                    ${data.payments.length ? data.payments.map(p => `
+                        <div class="bg-green-50 rounded-lg p-3 flex justify-between items-center">
+                            <div>
+                                <p class="font-semibold text-green-800">₦${formatMoney(p.amount_paid)}</p>
+                                <p class="text-xs text-gray-500">${p.payment_method} · ${new Date(p.payment_date).toLocaleDateString()}</p>
+                                ${p.notes ? `<p class="text-xs text-gray-400">${p.notes}</p>` : ''}
+                            </div>
+                            <span class="text-xs bg-green-200 text-green-800 px-2 py-1 rounded font-bold">PAID</span>
+                        </div>
+                    `).join('') : '<p class="text-gray-400 text-center py-4">No payments recorded yet</p>'}
+                </div>
+
+                <button onclick="sendWhatsAppReminder('${name}', ${totalOwed}); closeModal('debtor-modal');" class="w-full mt-4 bg-green-600 text-white py-3 rounded-xl font-bold btn-press hover:bg-green-700">
+                    <i class="fab fa-whatsapp mr-2"></i>Send WhatsApp Reminder
+                </button>
+            `;
+            document.getElementById('debtor-modal').classList.remove('hidden');
+        }
+
+        function sendWhatsAppReminder(name, amount) {
+            const message = `Hello ${name}, this is a friendly reminder regarding your outstanding balance of ₦${formatMoney(amount)}. Kindly make payment as soon as possible. Thank you!`;
+            const url = 'https://wa.me/?text=' + encodeURIComponent(message);
+            window.open(url, '_blank');
+        }
+
+        // ==================== BACKUP ====================
+        function downloadBackup() {
+            window.location.href = '/api/backup';
+            showToast('Backup downloaded!');
+        }
+
+        // ==================== INIT ====================
+        document.addEventListener('DOMContentLoaded', () => {
+            showView('dashboard');
+            document.querySelector('[data-view="dashboard"]').classList.add('bg-blue-800');
+        });
+    </script>
+</body>
+</html>
